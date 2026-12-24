@@ -4,7 +4,6 @@
     <meta name="theme-color" content="#f9f9f9" />
     <link rel="apple-touch-icon" href="/favicon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="expense-control" href="https://expense-control-nu.vercel.app/" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="./style.css" />
@@ -14,37 +13,67 @@
   <body>
     <div class="header-container">
       <h2>Controle de despesas</h2>
-      <button id="theme-toggle" class="btn-theme" title="Alternar Tema">🌙</button>
+      <button id="theme-toggle" class="btn-theme" title="Alternar tema" type="button">🌙</button>
     </div>
 
-    <div class="container">
+    <section id="auth-section" class="auth-card" hidden>
+      <h3>Entrar para sincronizar</h3>
+      <p>Seus lançamentos ficam salvos no Supabase e aparecem em qualquer aparelho em que você entrar.</p>
+      <div id="auth-error" class="error-message" role="alert"></div>
+      <form id="auth-form">
+        <div class="form-control">
+          <label for="auth-email">E-mail</label>
+          <input type="email" id="auth-email" placeholder="voce@email.com" autocomplete="email" required />
+        </div>
+        <div class="form-control">
+          <label for="auth-password">Senha</label>
+          <input type="password" id="auth-password" placeholder="Sua senha" autocomplete="current-password" required minlength="6" />
+        </div>
+        <button class="btn" id="auth-submit" type="submit">Entrar</button>
+      </form>
+      <button class="btn btn-secondary" id="auth-toggle" type="button">Ainda não tenho conta</button>
+      <p id="local-data-note" class="muted"></p>
+    </section>
+
+    <main id="app-section" class="container" hidden>
       <div class="left-column">
-        <h4>Saldo atual</h4>
-        <h1 id="balance" class="balance">R$ 0.00</h1>
+        <div class="session-bar">
+          <span id="user-email"></span>
+          <button id="sign-out" class="btn-small" type="button">Sair</button>
+        </div>
+        <p id="sync-status" class="muted" role="status"></p>
+
+        <div id="migration-banner" class="migration-banner" hidden>
+          <p id="migration-text"></p>
+          <button id="import-local" class="btn btn-history" type="button">Importar dados deste navegador</button>
+        </div>
+
+        <h4>Saldo do mês</h4>
+        <h1 id="balance" class="balance">R$ 0,00</h1>
 
         <div class="inc-exp-container">
           <div>
             <h4>Receitas</h4>
-            <p id="money-plus" class="money plus">+ R$0.00</p>
+            <p id="money-plus" class="money plus">R$ 0,00</p>
           </div>
           <div>
             <h4>Despesas</h4>
-            <p id="money-minus" class="money minus">- R$0.00</p>
+            <p id="money-minus" class="money minus">R$ 0,00</p>
           </div>
         </div>
 
         <h3>Adicionar transação</h3>
-        <div id="error-message" class="error-message"></div>
+        <div id="error-message" class="error-message" role="alert"></div>
         <form id="form">
           <div class="form-control">
             <label for="text">Nome</label>
-            <input autofocus type="text" id="text" placeholder="Nome da transação" maxlength="45" autocomplete="off" />
+            <input type="text" id="text" placeholder="Nome da transação" maxlength="80" autocomplete="off" />
           </div>
           <div class="form-control">
             <label>Tipo</label>
             <div class="type-selector">
-              <button type="button" id="btn-income" class="type-btn active" data-type="plus">Receita</button>
-              <button type="button" id="btn-expense" class="type-btn" data-type="minus">Despesa</button>
+              <button type="button" id="btn-income" class="type-btn" data-type="income">Receita</button>
+              <button type="button" id="btn-expense" class="type-btn active" data-type="expense">Despesa</button>
             </div>
           </div>
           <div class="form-control">
@@ -52,57 +81,80 @@
             <input type="text" id="amount" inputmode="numeric" placeholder="R$ 0,00" autocomplete="off" />
           </div>
           <div class="form-control">
-            <label for="date">Data da Transação</label>
-            <input type="date" id="date" class="form-control" autocomplete="off" />
+            <label for="category">Categoria</label>
+            <select id="category">
+              <option>Mercado</option>
+              <option>Alimentação</option>
+              <option>Transporte</option>
+              <option>Compras online</option>
+              <option>Moradia e contas</option>
+              <option>Saúde</option>
+              <option>Assinaturas</option>
+              <option>Lazer</option>
+              <option>Carro</option>
+              <option>Salário</option>
+              <option>Outros</option>
+            </select>
           </div>
-          <button class="btn">Adicionar</button>
+          <div class="form-control">
+            <label for="payment-method">Forma de pagamento</label>
+            <select id="payment-method">
+              <option>Cartão Nubank</option>
+              <option>Pix</option>
+              <option>Débito</option>
+              <option>Dinheiro</option>
+              <option>Boleto</option>
+              <option>Outro</option>
+            </select>
+          </div>
+          <div class="flex-group">
+            <div class="form-control grow">
+              <label for="installment-current">Parcela atual</label>
+              <input type="number" id="installment-current" min="1" placeholder="Ex.: 2" />
+            </div>
+            <div class="form-control grow">
+              <label for="installment-total">Total de parcelas</label>
+              <input type="number" id="installment-total" min="1" placeholder="Ex.: 10" />
+            </div>
+          </div>
+          <div class="form-control">
+            <label for="date">Data da transação</label>
+            <input type="date" id="date" autocomplete="off" />
+          </div>
+          <button class="btn" id="submit-transaction" type="submit">Adicionar</button>
         </form>
+
+        <h3>Backup e importação</h3>
+        <div class="actions-row">
+          <button id="export-csv" class="btn btn-secondary" type="button">Exportar CSV</button>
+          <button id="export-json" class="btn btn-secondary" type="button">Exportar JSON</button>
+        </div>
+        <label class="btn btn-secondary file-label" for="import-file">Importar CSV ou JSON</label>
+        <input id="import-file" type="file" accept=".csv,.json,application/json,text/csv" hidden />
+        <p class="muted">CSV esperado: data, nome, valor, categoria. Valor negativo é despesa.</p>
       </div>
 
       <div class="right-column">
         <div class="history-filter">
-          <h3>Consultar Histórico</h3>
+          <h3>Mês e gargalo</h3>
           <div class="filter-control flex-group">
-            <select id="history-month" autocomplete="off">
-              <option value="">Selecione um mês</option>
-              <option value="01">JANEIRO</option>
-              <option value="02">FEVEREIRO</option>
-              <option value="03">MARÇO</option>
-              <option value="04">ABRIL</option>
-              <option value="05">MAIO</option>
-              <option value="06">JUNHO</option>
-              <option value="07">JULHO</option>
-              <option value="08">AGOSTO</option>
-              <option value="09">SETEMBRO</option>
-              <option value="10">OUTUBRO</option>
-              <option value="11">NOVEMBRO</option>
-              <option value="12">DEZEMBRO</option>
-            </select>
-            <button class="btn btn-history" id="btn-history" type="button">Buscar</button>
+            <input type="month" id="history-month" autocomplete="off" />
           </div>
         </div>
 
-        <h3 id="current-month-title" style="margin-top: 20px">Transações do Mês Atual</h3>
+        <section id="insights" class="insights" aria-live="polite"></section>
+
+        <h3 id="current-month-title">Transações do mês</h3>
         <ul id="transactions" class="transactions"></ul>
       </div>
 
       <footer class="flutoante">
-        <a href="https://adelmo.vercel.app/" class="btn-portfolio" title="Meu Portfólio"> 🚀 </a>
+        <a href="https://adelmo.vercel.app/" class="btn-portfolio" title="Meu Portfólio">🚀</a>
       </footer>
-    </div>
+    </main>
 
-    <!-- Modal de Histórico -->
-    <div id="history-modal" class="modal-overlay">
-      <div class="modal-content">
-        <span class="close-modal">&times;</span>
-        <h2 id="modal-title">Relatório de Transações</h2>
-        <ul id="modal-transactions" class="transactions"></ul>
-        <button class="btn btn-print" onclick="window.print()">Imprimir Relatório</button>
-      </div>
-    </div>
-
-    <!-- Botão Flutuante do Portfólio -->
-
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
     <script src="script.js"></script>
     <script src="index.js"></script>
   </body>
