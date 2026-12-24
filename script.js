@@ -15,6 +15,8 @@ const authSubmit = $("#auth-submit");
 const authToggle = $("#auth-toggle");
 const authError = $("#auth-error");
 const localDataNote = $("#local-data-note");
+const authTitle = $("#auth-title");
+const authSwitchText = $("#auth-switch-text");
 const userEmail = $("#user-email");
 const syncStatus = $("#sync-status");
 const migrationBanner = $("#migration-banner");
@@ -64,8 +66,9 @@ const todayISO = () => {
   return local.toISOString().slice(0, 10);
 };
 
-const showMessage = (element, message) => {
+const showMessage = (element, message, type = "error") => {
   element.textContent = message;
+  element.classList.toggle("success", type === "success");
   element.classList.add("show");
   window.setTimeout(() => element.classList.remove("show"), 6000);
 };
@@ -168,8 +171,10 @@ const friendlyError = (error) => {
 const setAuthMode = (mode) => {
   authMode = mode;
   authSubmit.textContent = mode === "sign-in" ? "Entrar" : "Criar conta";
-  authToggle.textContent =
-    mode === "sign-in" ? "Ainda não tenho conta" : "Já tenho conta, quero entrar";
+  authTitle.textContent = mode === "sign-in" ? "Entrar" : "Criar conta";
+  authSwitchText.textContent = mode === "sign-in" ? "Ainda não tem conta?" : "Já tem conta?";
+  authToggle.textContent = mode === "sign-in" ? "Criar conta" : "Entrar";
+  authError.classList.remove("show");
   authPassword.autocomplete = mode === "sign-in" ? "current-password" : "new-password";
 };
 
@@ -204,6 +209,7 @@ authForm.addEventListener("submit", async (event) => {
       showMessage(
         authError,
         "Conta criada. Se o Supabase pedir confirmação, abra o link enviado para o seu e-mail e depois entre aqui.",
+        "success",
       );
       setAuthMode("sign-in");
     }

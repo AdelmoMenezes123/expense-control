@@ -17,21 +17,26 @@
     </div>
 
     <section id="auth-section" class="auth-card" hidden>
-      <h3>Entrar para sincronizar</h3>
-      <p>Seus lançamentos ficam salvos no Supabase e aparecem em qualquer aparelho em que você entrar.</p>
+      <div class="auth-header">
+        <h3 id="auth-title">Entrar</h3>
+        <p class="muted">Seus lançamentos ficam salvos na nuvem e aparecem em qualquer aparelho em que você entrar.</p>
+      </div>
       <div id="auth-error" class="error-message" role="alert"></div>
-      <form id="auth-form">
+      <form id="auth-form" class="auth-form">
         <div class="form-control">
           <label for="auth-email">E-mail</label>
           <input type="email" id="auth-email" placeholder="voce@email.com" autocomplete="email" required />
         </div>
         <div class="form-control">
           <label for="auth-password">Senha</label>
-          <input type="password" id="auth-password" placeholder="Sua senha" autocomplete="current-password" required minlength="6" />
+          <input type="password" id="auth-password" placeholder="Mínimo de 6 caracteres" autocomplete="current-password" required minlength="6" />
         </div>
-        <button class="btn" id="auth-submit" type="submit">Entrar</button>
+        <button class="btn auth-submit" id="auth-submit" type="submit">Entrar</button>
       </form>
-      <button class="btn btn-secondary" id="auth-toggle" type="button">Ainda não tenho conta</button>
+      <p class="auth-switch">
+        <span id="auth-switch-text">Ainda não tem conta?</span>
+        <button class="link-btn" id="auth-toggle" type="button">Criar conta</button>
+      </p>
       <p id="local-data-note" class="muted"></p>
     </section>
 

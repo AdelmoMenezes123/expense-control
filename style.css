@@ -402,8 +402,24 @@ body.dark-mode .transactions li {
 
 /* Supabase, categorias e painel do gargalo */
 [hidden] { display: none !important; }
-.auth-card { width: min(420px, calc(100vw - 32px)); margin: 30px auto; background: #fff; box-shadow: var(--box-shadow); padding: 24px; }
-.auth-card h3 { margin-top: 0; }
+.auth-card { width: min(400px, calc(100vw - 32px)); margin: 24px auto 40px; background: #fff; box-shadow: var(--box-shadow); border-radius: 8px; padding: 28px 24px; }
+.auth-header { margin-bottom: 20px; }
+.auth-header h3 { margin: 0 0 8px; padding: 0; border: 0; font-size: 22px; }
+.auth-header p { margin: 0; line-height: 1.4; }
+.auth-form .form-control { margin-bottom: 14px; }
+.auth-form label { display: block; margin: 0 0 6px; font-size: 14px; font-weight: bold; }
+.auth-form input { margin-bottom: 0; border-radius: 4px; }
+.auth-form input:focus { outline: none; border-color: #9c88ff; box-shadow: 0 0 0 3px rgba(156, 136, 255, 0.25); }
+.auth-submit { margin: 20px 0 0; border-radius: 4px; font-weight: bold; }
+.auth-submit:disabled { opacity: 0.6; cursor: wait; }
+.auth-switch { text-align: center; margin: 18px 0 0; font-size: 14px; color: #777; }
+.link-btn { background: none; border: 0; padding: 0 2px; color: #2e75cc; font: inherit; font-weight: bold; cursor: pointer; }
+.link-btn:hover { text-decoration: underline; }
+#local-data-note { text-align: center; margin: 12px 0 0; }
+#local-data-note:empty { display: none; }
+.error-message.success { color: #1e8449; background-color: #e8f8ef; border-color: #2ecc71; }
+body:has(#auth-section:not([hidden])) .header-container { width: min(400px, calc(100vw - 32px)); }
+body:has(#auth-section:not([hidden])) { justify-content: flex-start; }
 .muted { color: #777; font-size: 14px; }
 .btn-secondary { background: #2e75cc; }
 .btn-small { border: 1px solid #dedede; background: #fff; border-radius: 4px; padding: 6px 10px; cursor: pointer; }
@@ -427,5 +443,8 @@ input[type="email"], input[type="password"], input[type="month"], select { borde
 .insight-cards span, .transactions li small { display: block; color: #777; font-size: 13px; margin-top: 4px; }
 .insight-cards strong { display: block; margin-top: 6px; }
 body.dark-mode .auth-card, body.dark-mode .insights, body.dark-mode input[type="email"], body.dark-mode input[type="password"], body.dark-mode input[type="month"], body.dark-mode .btn-small { background-color: #1e1e1e; color: #e0e0e0; border-color: #333; }
+body.dark-mode .auth-switch { color: #aaa; }
+body.dark-mode .link-btn { color: #8ab4f8; }
+body.dark-mode .error-message.success { background-color: #12321f; color: #7ee2a8; }
 body.dark-mode .insight-cards div { background: #2a2a2a; }
 body.dark-mode .migration-banner { background: #332b00; color: #fff3b0; }
