@@ -670,3 +670,35 @@ themeToggle.addEventListener("click", () => {
 });
 
 initAuth();
+
+
+// Apoio via Pix: link discreto no fim da tela, só aparece se houver chave configurada.
+(() => {
+  const pixKey = String(config.pixKey || "").trim();
+  const link = $("#support-link");
+  const dialog = $("#support-dialog");
+  if (!pixKey || !link || !dialog) return;
+
+  link.hidden = false;
+  $("#support-key").value = pixKey;
+  const pixName = String(config.pixName || "").trim();
+  $("#support-name").textContent = pixName ? `Recebedor: ${pixName}` : "";
+
+  $("#support-open").addEventListener("click", () => dialog.showModal());
+  $("#support-close").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+
+  const copyButton = $("#support-copy");
+  copyButton.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(pixKey);
+    } catch {
+      $("#support-key").select();
+      document.execCommand("copy");
+    }
+    copyButton.textContent = "Copiada!";
+    setTimeout(() => (copyButton.textContent = "Copiar"), 2000);
+  });
+})();

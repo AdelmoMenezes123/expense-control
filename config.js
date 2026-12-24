@@ -5,4 +5,8 @@
 window.EXPENSE_CONTROL_CONFIG = {
   supabaseUrl: "https://hcwhunvmafpfzkeuhygo.supabase.co",
   supabasePublishableKey: "sb_publishable_y_Px6m50rlxExpF99Afixw_uV9FC16j",
+
+  // Apoio via Pix (opcional). Enquanto pixKey estiver vazia, o link de apoio não aparece.
+  pixKey: "",
+  pixName: "", // nome que aparece no banco ao pagar, para a pessoa conferir
 };

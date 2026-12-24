@@ -179,10 +179,28 @@
         <ul id="transactions" class="transactions"></ul>
       </div>
 
+      <p id="support-link" class="support-link" hidden>
+        Gostou do app?
+        <button id="support-open" class="link-btn" type="button">☕ Apoie o projeto via Pix</button>
+      </p>
+
       <footer class="flutoante">
         <a href="https://adelmo.vercel.app/" class="btn-portfolio" title="Meu Portfólio">🚀</a>
       </footer>
     </main>
+
+    <dialog id="support-dialog" class="support-dialog" aria-labelledby="support-title">
+      <h3 id="support-title">Apoie o projeto ☕</h3>
+      <p class="muted">O app é gratuito. Se ele te ajuda, qualquer valor via Pix ajuda a mantê-lo no ar. É opcional e não muda nada no seu uso.</p>
+      <label for="support-key">Chave Pix</label>
+      <div class="support-key-row">
+        <input id="support-key" type="text" readonly />
+        <button id="support-copy" class="btn" type="button">Copiar</button>
+      </div>
+      <p id="support-name" class="muted"></p>
+      <p class="muted support-steps">No app do seu banco: <strong>Pix → Pagar com chave</strong>, cole a chave e escolha o valor.</p>
+      <button id="support-close" class="link-btn" type="button">Fechar</button>
+    </dialog>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
