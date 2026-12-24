@@ -13,7 +13,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   min-height: 100vh;
   margin: 0;
   font-family: "Lato", sans-serif;
@@ -318,14 +318,16 @@ input[type="date"] {
   color: #777;
 }
 
-.type-btn.active[data-type="plus"] {
+.type-btn.active[data-type="plus"],
+.type-btn.active[data-type="income"] {
   background-color: #2ecc71;
   color: #fff;
   border-color: #2ecc71;
   box-shadow: 0 2px 10px rgba(46, 204, 113, 0.3);
 }
 
-.type-btn.active[data-type="minus"] {
+.type-btn.active[data-type="minus"],
+.type-btn.active[data-type="expense"] {
   background-color: #c0392b;
   color: #fff;
   border-color: #c0392b;
@@ -419,7 +421,6 @@ body.dark-mode .transactions li {
 #local-data-note:empty { display: none; }
 .error-message.success { color: #1e8449; background-color: #e8f8ef; border-color: #2ecc71; }
 body:has(#auth-section:not([hidden])) .header-container { width: min(400px, calc(100vw - 32px)); }
-body:has(#auth-section:not([hidden])) { justify-content: flex-start; }
 .muted { color: #777; font-size: 14px; }
 .btn-secondary { background: #2e75cc; }
 .btn-small { border: 1px solid #dedede; background: #fff; border-radius: 4px; padding: 6px 10px; cursor: pointer; }
@@ -448,3 +449,71 @@ body.dark-mode .link-btn { color: #8ab4f8; }
 body.dark-mode .error-message.success { background-color: #12321f; color: #7ee2a8; }
 body.dark-mode .insight-cards div { background: #2a2a2a; }
 body.dark-mode .migration-banner { background: #332b00; color: #fff3b0; }
+
+/* Instalação do app */
+.header-actions { display: flex; align-items: center; gap: 8px; }
+.btn-install { background: #5965e0; color: #fff; border: 0; border-radius: 99px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+.btn-install:hover { filter: brightness(0.9); }
+.install-hint { width: min(400px, calc(100vw - 32px)); margin: 16px auto 0; background: #eef0ff; border: 1px solid #c5caf7; border-radius: 8px; padding: 12px 16px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.install-hint p { margin: 0; line-height: 1.4; }
+body.dark-mode .install-hint { background: #1f2240; border-color: #3a3f7a; color: #e0e0e0; }
+
+/* Ajustes para celular */
+.money, .transactions li > span, .insight-row strong { white-space: nowrap; }
+.insight-row span { min-width: 0; overflow-wrap: anywhere; }
+.transactions li > div { min-width: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 767px) {
+  .header-container,
+  .container { width: min(420px, calc(100vw - 32px)); }
+  .header-container { margin-top: 20px; }
+  .header-container h2 { font-size: 22px; margin: 0; }
+  .header-container:has(.btn-install:not([hidden])) h2 { font-size: 17px; white-space: nowrap; }
+  .header-container { gap: 8px; }
+  .btn-theme { font-size: 22px; padding: 4px; }
+  .hide-mobile { display: none; }
+  .btn-install { padding: 7px 12px; font-size: 13px; }
+  .container { margin: 16px auto 0; padding-bottom: 90px; }
+
+  .session-bar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #sync-status { margin: 6px 0 16px; }
+  .balance { font-size: 34px; }
+
+  h3 { margin-top: 32px; }
+  label { margin: 12px 0 6px; font-size: 14px; }
+  .form-control input, .form-control select { margin-bottom: 0; }
+  input[type="date"], input[type="month"] { -webkit-appearance: none; appearance: none; min-height: 44px; }
+  .type-btn { padding: 12px 8px; font-size: 15px; }
+  .btn { border-radius: 6px; }
+  #submit-transaction { margin-top: 20px; }
+
+  .inc-exp-container, .insights, .transactions li { border-radius: 8px; }
+  .inc-exp-container { padding: 16px 10px; }
+  .money { font-size: 18px; }
+  .insights { padding: 16px; }
+  .insight-cards { grid-template-columns: 1fr 1fr; }
+  .insight-cards div { border-radius: 6px; }
+
+  .actions-row .btn, .file-label { font-size: 15px; }
+
+  /* Sem hover no toque: botão de excluir sempre visível, dentro do item */
+  .transactions li { align-items: center; gap: 10px; padding: 12px 10px 12px 12px; }
+  .transactions li > div { flex: 1; }
+  .delete-btn {
+    position: static;
+    transform: none;
+    opacity: 1;
+    order: 3;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #c0392b;
+    border: 1px solid #e3b5b0;
+  }
+  body.dark-mode .delete-btn { border-color: #5a2a25; color: #e57368; }
+
+  .flutoante { bottom: 16px; right: 16px; }
+}

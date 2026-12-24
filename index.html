@@ -1,8 +1,13 @@
 <!doctype html>
 <html lang="pt-br">
   <head>
-    <meta name="theme-color" content="#f9f9f9" />
-    <link rel="apple-touch-icon" href="/favicon.png" />
+    <meta name="theme-color" content="#5965e0" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="icon" href="favicon.png" type="image/png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Despesas" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="manifest.webmanifest" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -13,7 +18,18 @@
   <body>
     <div class="header-container">
       <h2>Controle de despesas</h2>
-      <button id="theme-toggle" class="btn-theme" title="Alternar tema" type="button">🌙</button>
+      <div class="header-actions">
+        <button id="install-app" class="btn-install" type="button" hidden>⬇ Instalar<span class="hide-mobile"> app</span></button>
+        <button id="theme-toggle" class="btn-theme" title="Alternar tema" type="button">🌙</button>
+      </div>
+    </div>
+
+    <div id="ios-install" class="install-hint" hidden>
+      <p>
+        Para instalar no iPhone: toque em <strong>Compartilhar</strong>
+        <span aria-hidden="true">(⬆)</span> e depois em <strong>Adicionar à Tela de Início</strong>.
+      </p>
+      <button id="ios-install-close" class="link-btn" type="button">Entendi</button>
     </div>
 
     <section id="auth-section" class="auth-card" hidden>
