@@ -324,6 +324,8 @@ form.addEventListener("submit", async (event) => {
     });
     if (error) throw error;
 
+    const addedMonth = (inputDate.value || todayISO()).slice(0, 7);
+    inputMonth.value = addedMonth;
     form.reset();
     inputDate.value = todayISO();
     inputPaymentMethod.value = "Cartão Nubank";
@@ -352,10 +354,49 @@ transactionsUl.addEventListener("click", (event) => {
   if (button) removeTransaction(button.dataset.deleteId);
 });
 
+// Seletor de mês: tudo na tela (saldo, gargalo e lista) segue o mês escolhido.
+const monthLabel = $("#month-label");
+const monthLabelText = $("#month-label-text");
+const monthToday = $("#month-today");
+const balanceTitle = $("#balance-title");
+const transactionsTitle = $("#current-month-title");
+const supportsMonthPicker = inputMonth.type === "month";
+
+const selectedMonth = () => inputMonth.value || todayISO().slice(0, 7);
+
+const monthName = (month) => {
+  const [year, monthIndex] = month.split("-").map(Number);
+  const text = new Date(year, monthIndex - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+const shiftMonth = (delta) => {
+  const [year, monthIndex] = selectedMonth().split("-").map(Number);
+  const date = new Date(year, monthIndex - 1 + delta, 1);
+  inputMonth.value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  render();
+};
+
+$("#month-prev").addEventListener("click", () => shiftMonth(-1));
+$("#month-next").addEventListener("click", () => shiftMonth(1));
+monthToday.addEventListener("click", () => {
+  inputMonth.value = todayISO().slice(0, 7);
+  render();
+});
+monthLabel.addEventListener("click", () => {
+  if (!supportsMonthPicker) return;
+  try {
+    inputMonth.showPicker();
+  } catch {
+    inputMonth.focus();
+  }
+});
+if (!supportsMonthPicker) monthLabel.classList.add("no-picker");
 inputMonth.addEventListener("change", render);
+inputMonth.addEventListener("input", render);
 
 function monthTransactions() {
-  const month = inputMonth.value || todayISO().slice(0, 7);
+  const month = selectedMonth();
   return transactions.filter((item) => item.transaction_date?.startsWith(month));
 }
 
@@ -383,7 +424,9 @@ function renderInsights(items) {
   }, 0);
 
   if (!expenses.length) {
-    insights.innerHTML = "<p class=\"muted\">Nenhuma despesa neste mês ainda.</p>";
+    insights.innerHTML = `
+      <h3>Onde você mais gastou em ${escapeHtml(monthName(selectedMonth()).split(" de ")[0].toLowerCase())}</h3>
+      <p class="muted">Nenhuma despesa em ${escapeHtml(monthName(selectedMonth()).toLowerCase())}. Quando você lançar gastos, aqui aparece para onde foi o seu dinheiro.</p>`;
     return;
   }
 
@@ -410,13 +453,14 @@ function renderInsights(items) {
     .join("");
 
   insights.innerHTML = `
-    <h3>Onde está o gargalo</h3>
+    <h3>Onde você mais gastou em ${escapeHtml(monthName(selectedMonth()).split(" de ")[0].toLowerCase())}</h3>
+    <p class="muted insight-help">Gastos por categoria. A barra mostra quanto cada uma pesa no total de despesas do mês (${formatBRL(totalExpenses)}).</p>
     ${categoryRows}
-    <h4 class="insight-subtitle">Maiores estabelecimentos</h4>
+    <h4 class="insight-subtitle">Onde você mais comprou</h4>
     ${merchantRows}
     <div class="insight-cards">
       <div>
-        <span>Compras até R$ 40</span>
+        <span>Compras pequenas (até R$ 40)</span>
         <strong>${small.length} • ${formatBRL(smallTotal)}</strong>
       </div>
       <div>
@@ -424,13 +468,20 @@ function renderInsights(items) {
         <strong>${formatBRL(installmentsTotal)}</strong>
       </div>
       <div>
-        <span>Parcelas restantes estimadas</span>
+        <span>Ainda falta pagar das parcelas</span>
         <strong>${formatBRL(remainingInstallments)}</strong>
       </div>
     </div>`;
 }
 
 function render() {
+  const month = selectedMonth();
+  const name = monthName(month);
+  monthLabelText.textContent = name;
+  monthToday.hidden = month === todayISO().slice(0, 7);
+  balanceTitle.textContent = `Saldo de ${name.toLowerCase()}`;
+  transactionsTitle.textContent = `Transações de ${name.toLowerCase()}`;
+
   const items = monthTransactions();
   const income = items
     .filter((item) => item.amount_cents > 0)
@@ -464,7 +515,7 @@ function render() {
             </li>`;
         })
         .join("")
-    : "<li>Nenhuma transação neste mês.</li>";
+    : `<li class="empty">Nenhuma transação em ${escapeHtml(name.toLowerCase())}. Use as setas do topo para ver outro mês.</li>`;
 }
 
 const localToRemote = (item, index) => {

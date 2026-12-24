@@ -181,12 +181,6 @@ input[type="date"] {
   opacity: 1;
 }
 
-#history-month {
-  height: 46px;
-  padding: 10px;
-  background: #fff;
-  outline: none;
-}
 
 /* Modal Styles */
 .modal-overlay {
@@ -372,7 +366,6 @@ body.dark-mode input[type="text"],
 body.dark-mode input[type="number"],
 body.dark-mode input[type="date"],
 body.dark-mode select,
-body.dark-mode #history-month,
 body.dark-mode .modal-content,
 body.dark-mode .type-btn {
   background-color: #1e1e1e;
@@ -449,6 +442,27 @@ body.dark-mode .link-btn { color: #8ab4f8; }
 body.dark-mode .error-message.success { background-color: #12321f; color: #7ee2a8; }
 body.dark-mode .insight-cards div { background: #2a2a2a; }
 body.dark-mode .migration-banner { background: #332b00; color: #fff3b0; }
+
+/* Seletor de mês */
+.month-nav { display: flex; align-items: center; gap: 10px; background: #fff; box-shadow: var(--box-shadow); border-radius: 8px; padding: 10px; margin: 8px 0 6px; }
+.month-arrow { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #dedede; background: #fff; font-size: 26px; line-height: 1; color: #5965e0; cursor: pointer; }
+.month-arrow:hover { background: #eef0ff; }
+.month-current { flex: 1; text-align: center; position: relative; min-width: 0; }
+.month-current small { display: block; color: #777; font-size: 12px; }
+.month-label { background: none; border: 0; font: inherit; font-size: 20px; font-weight: bold; color: #333; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+.month-label:hover { background: #f2f2f2; }
+.month-label.no-picker { cursor: default; }
+.month-label.no-picker .month-caret { display: none; }
+.month-caret { font-size: 13px; margin-left: 6px; color: #5965e0; }
+.month-current .month-input { position: absolute; left: 50%; bottom: 0; width: 1px; height: 1px; min-height: 0; margin: 0; opacity: 0; pointer-events: none; padding: 0; border: 0; }
+.month-help { font-size: 13px; margin: 0 0 18px; line-height: 1.4; }
+.month-help .link-btn { font-size: 13px; }
+.section-help { margin: 0 0 4px; }
+.insight-help { margin: 0 0 4px; font-size: 13px; line-height: 1.4; }
+.transactions li.empty { color: #777; font-size: 14px; }
+body.dark-mode .month-nav, body.dark-mode .month-arrow { background: #1e1e1e; border-color: #333; }
+body.dark-mode .month-label { color: #e0e0e0; }
+body.dark-mode .month-label:hover, body.dark-mode .month-arrow:hover { background: #2a2a2a; }
 
 /* Instalação do app */
 .header-actions { display: flex; align-items: center; gap: 8px; }

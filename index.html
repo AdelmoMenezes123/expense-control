@@ -69,7 +69,23 @@
           <button id="import-local" class="btn btn-history" type="button">Importar dados deste navegador</button>
         </div>
 
-        <h4>Saldo do mês</h4>
+        <div class="month-nav">
+          <button id="month-prev" class="month-arrow" type="button" aria-label="Mês anterior" title="Mês anterior">‹</button>
+          <div class="month-current">
+            <small>Mostrando o mês de</small>
+            <button id="month-label" class="month-label" type="button" title="Escolher outro mês">
+              <span id="month-label-text">—</span><span class="month-caret" aria-hidden="true">▾</span>
+            </button>
+            <input type="month" id="history-month" class="month-input" aria-label="Escolher mês" tabindex="-1" />
+          </div>
+          <button id="month-next" class="month-arrow" type="button" aria-label="Próximo mês" title="Próximo mês">›</button>
+        </div>
+        <p class="month-help muted">
+          Use as setas ou toque no mês para escolher. O saldo, os gastos e a lista de transações mudam juntos.
+          <button id="month-today" class="link-btn" type="button" hidden>Voltar para o mês atual</button>
+        </p>
+
+        <h4 id="balance-title">Saldo do mês</h4>
         <h1 id="balance" class="balance">R$ 0,00</h1>
 
         <div class="inc-exp-container">
@@ -84,6 +100,7 @@
         </div>
 
         <h3>Adicionar transação</h3>
+        <p class="muted section-help">Preencha e toque em <strong>Adicionar</strong>. Só nome e valor são obrigatórios.</p>
         <div id="error-message" class="error-message" role="alert"></div>
         <form id="form">
           <div class="form-control">
@@ -139,7 +156,7 @@
             </div>
           </div>
           <div class="form-control">
-            <label for="date">Data da transação</label>
+            <label for="date">Data da transação <small class="muted">(define em qual mês ela aparece)</small></label>
             <input type="date" id="date" autocomplete="off" />
           </div>
           <button class="btn" id="submit-transaction" type="submit">Adicionar</button>
@@ -156,13 +173,6 @@
       </div>
 
       <div class="right-column">
-        <div class="history-filter">
-          <h3>Mês e gargalo</h3>
-          <div class="filter-control flex-group">
-            <input type="month" id="history-month" autocomplete="off" />
-          </div>
-        </div>
-
         <section id="insights" class="insights" aria-live="polite"></section>
 
         <h3 id="current-month-title">Transações do mês</h3>

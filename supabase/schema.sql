@@ -32,9 +32,10 @@ create table if not exists public.transactions (
 create index if not exists transactions_user_date_idx
   on public.transactions (user_id, transaction_date desc);
 
+-- Índice único completo (não parcial): o upsert com ON CONFLICT do app
+-- precisa dele. Linhas com external_id nulo não conflitam entre si.
 create unique index if not exists transactions_user_external_id_idx
-  on public.transactions (user_id, source, external_id)
-  where external_id is not null;
+  on public.transactions (user_id, source, external_id);
 
 alter table public.transactions enable row level security;
 
