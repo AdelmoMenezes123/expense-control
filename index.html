@@ -57,7 +57,7 @@
     </section>
 
     <main id="app-section" class="container" hidden>
-      <div class="left-column">
+      <div class="app-top">
         <div class="session-bar">
           <span id="user-email"></span>
           <button id="sign-out" class="btn-small" type="button">Sair</button>
@@ -68,7 +68,10 @@
           <p id="migration-text"></p>
           <button id="import-local" class="btn btn-history" type="button">Importar dados deste navegador</button>
         </div>
+      </div>
 
+      <section class="overview">
+        <div class="month-block">
         <div class="month-nav">
           <button id="month-prev" class="month-arrow" type="button" aria-label="Mês anterior" title="Mês anterior">‹</button>
           <div class="month-current">
@@ -84,9 +87,13 @@
           Use as setas ou toque no mês para escolher. O saldo, os gastos e a lista de transações mudam juntos.
           <button id="month-today" class="link-btn" type="button" hidden>Voltar para o mês atual</button>
         </p>
+        </div>
 
-        <h4 id="balance-title">Saldo do mês</h4>
-        <h1 id="balance" class="balance">R$ 0,00</h1>
+        <div class="summary">
+        <div class="stat-balance">
+          <h4 id="balance-title">Saldo do mês</h4>
+          <h1 id="balance" class="balance">R$ 0,00</h1>
+        </div>
 
         <div class="inc-exp-container">
           <div>
@@ -98,7 +105,11 @@
             <p id="money-minus" class="money minus">R$ 0,00</p>
           </div>
         </div>
+        </div>
+      </section>
 
+      <div class="app-side">
+        <section class="panel add-panel">
         <h3>Adicionar transação</h3>
         <p class="muted section-help">Preencha e toque em <strong>Adicionar</strong>. Só nome e valor são obrigatórios.</p>
         <div id="error-message" class="error-message" role="alert"></div>
@@ -161,7 +172,9 @@
           </div>
           <button class="btn" id="submit-transaction" type="submit">Adicionar</button>
         </form>
+        </section>
 
+        <section class="panel backup-panel">
         <h3>Backup e importação</h3>
         <div class="actions-row">
           <button id="export-csv" class="btn btn-secondary" type="button">Exportar CSV</button>
@@ -170,13 +183,16 @@
         <label class="btn btn-secondary file-label" for="import-file">Importar CSV ou JSON</label>
         <input id="import-file" type="file" accept=".csv,.json,application/json,text/csv" hidden />
         <p class="muted">CSV esperado: data, nome, valor, categoria. Valor negativo é despesa.</p>
+        </section>
       </div>
 
-      <div class="right-column">
+      <div class="app-content">
         <section id="insights" class="insights" aria-live="polite"></section>
 
-        <h3 id="current-month-title">Transações do mês</h3>
-        <ul id="transactions" class="transactions"></ul>
+        <section class="tx-panel">
+          <h3 id="current-month-title">Transações do mês</h3>
+          <ul id="transactions" class="transactions"></ul>
+        </section>
       </div>
 
       <p id="support-link" class="support-link" hidden>
