@@ -1,276 +1,615 @@
-const transactionsUl = document.querySelector("#transactions");
-const icomeDisplay = document.querySelector("#money-plus");
-const expenseDisplay = document.querySelector("#money-minus");
-const balancelDisplay = document.querySelector("#balance");
-const form = document.querySelector("#form");
-const inputTransactionName = document.querySelector("#text");
-const inputTransactionAmount = document.querySelector("#amount");
-const inputTransactionDate = document.querySelector("#date");
-const errorMessage = document.querySelector("#error-message");
-const btnIncome = document.querySelector("#btn-income");
-const btnExpense = document.querySelector("#btn-expense");
+const config = window.EXPENSE_CONTROL_CONFIG || {};
+const supabaseClient =
+  window.supabase && config.supabaseUrl && config.supabasePublishableKey
+    ? window.supabase.createClient(config.supabaseUrl, config.supabasePublishableKey)
+    : null;
 
-let transactionType = "plus"; // default
+const $ = (selector) => document.querySelector(selector);
+
+const authSection = $("#auth-section");
+const appSection = $("#app-section");
+const authForm = $("#auth-form");
+const authEmail = $("#auth-email");
+const authPassword = $("#auth-password");
+const authSubmit = $("#auth-submit");
+const authToggle = $("#auth-toggle");
+const authError = $("#auth-error");
+const localDataNote = $("#local-data-note");
+const userEmail = $("#user-email");
+const syncStatus = $("#sync-status");
+const migrationBanner = $("#migration-banner");
+const migrationText = $("#migration-text");
+const importLocalButton = $("#import-local");
+
+const transactionsUl = $("#transactions");
+const incomeDisplay = $("#money-plus");
+const expenseDisplay = $("#money-minus");
+const balanceDisplay = $("#balance");
+const form = $("#form");
+const inputName = $("#text");
+const inputAmount = $("#amount");
+const inputCategory = $("#category");
+const inputPaymentMethod = $("#payment-method");
+const inputInstallmentCurrent = $("#installment-current");
+const inputInstallmentTotal = $("#installment-total");
+const inputDate = $("#date");
+const inputMonth = $("#history-month");
+const errorMessage = $("#error-message");
+const btnIncome = $("#btn-income");
+const btnExpense = $("#btn-expense");
+const insights = $("#insights");
+
+let currentUser = null;
+let transactions = [];
+let transactionType = "expense";
+let authMode = "sign-in";
+
+const formatBRL = (cents) =>
+  (Number(cents || 0) / 100).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
+
+const escapeHtml = (value) =>
+  String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+
+const todayISO = () => {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
+};
+
+const showMessage = (element, message) => {
+  element.textContent = message;
+  element.classList.add("show");
+  window.setTimeout(() => element.classList.remove("show"), 6000);
+};
+
+const setSyncStatus = (message) => {
+  syncStatus.textContent = message;
+};
 
 const setType = (type) => {
   transactionType = type;
-  if (type === "plus") {
-    btnIncome.classList.add("active");
-    btnExpense.classList.remove("active");
-  } else {
-    btnIncome.classList.remove("active");
-    btnExpense.classList.add("active");
+  btnIncome.classList.toggle("active", type === "income");
+  btnExpense.classList.toggle("active", type === "expense");
+  if (type === "income" && inputCategory.value !== "Salário") {
+    inputCategory.value = "Salário";
   }
 };
 
-btnIncome.addEventListener("click", () => setType("plus"));
-btnExpense.addEventListener("click", () => setType("minus"));
+btnIncome.addEventListener("click", () => setType("income"));
+btnExpense.addEventListener("click", () => setType("expense"));
 
-// Set default date to today
-const today = new Date().toISOString().split("T")[0];
-if (inputTransactionDate) {
-  inputTransactionDate.value = today;
-}
+const categoryHints = [
+  [/mercado|supermercado|mercearia|frios|atacad/i, "Mercado"],
+  [/padaria|açaí|acai|restaurante|mcdonald|lanche|pizza|delicatessen/i, "Alimentação"],
+  [/shopee|mercado ?livre|amazon|aliexpress/i, "Compras online"],
+  [/posto|gasolina|combustível|combustivel|uber|99/i, "Transporte"],
+  [/auto ?peças|auto ?pecas|pneus|oficina/i, "Carro"],
+  [/farmácia|farmacia|drogaria|clínica|clinica|saúde|saude/i, "Saúde"],
+  [/netflix|spotify|assinatura|nu ?cel|seguro/i, "Assinaturas"],
+  [/energia|coelba|água|agua|internet|aluguel|condomínio|condominio/i, "Moradia e contas"],
+  [/salário|salario|pagamento recebido/i, "Salário"],
+];
 
-const showError = (message) => {
-  errorMessage.textContent = message;
-  errorMessage.classList.add("show");
-  setTimeout(() => {
-    errorMessage.classList.remove("show");
-  }, 3000);
+inputName.addEventListener("input", () => {
+  const hint = categoryHints.find(([pattern]) => pattern.test(inputName.value));
+  if (hint) inputCategory.value = hint[1];
+});
+
+inputAmount.addEventListener("input", (event) => {
+  const digits = event.target.value.replace(/\D/g, "");
+  event.target.value = digits
+    ? (Number(digits) / 100).toLocaleString("pt-BR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })
+    : "";
+});
+
+const parseAmountCents = (value) => {
+  const digits = String(value || "").replace(/\D/g, "");
+  return digits ? Number(digits) : 0;
 };
 
-const localStorageTrasactions = (() => {
+const readLocalTransactions = () => {
   try {
-    return JSON.parse(localStorage.getItem("transactions"));
-  } catch (e) {
+    const parsed = JSON.parse(localStorage.getItem("transactions") || "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item) =>
+        item &&
+        typeof item === "object" &&
+        item.name &&
+        typeof item.amount === "number" &&
+        Number.isFinite(item.amount) &&
+        item.amount !== 0,
+    );
+  } catch {
     return [];
   }
-})();
-
-let transactions = Array.isArray(localStorageTrasactions)
-  ? localStorageTrasactions
-      .filter((t) => t !== null && typeof t === "object" && t.name && typeof t.amount === "number" && !isNaN(t.amount))
-      .map((t) => ({ ...t, date: t.date || new Date().toISOString() }))
-  : [];
-
-const removeTransaction = (ID) => {
-  transactions = transactions.filter(({ id }) => id !== ID);
-  updateLocalStorage();
-  init();
 };
 
-const addTransactionIntoDOM = ({ amount, name, id, date }, container, allowDelete = true) => {
-  const operation = amount < 0 ? "-" : "+";
-  const CSSClass = amount < 0 ? "minus" : "plus";
-  const amountWithoutOperation = Math.abs(amount).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const li = document.createElement("li");
-
-  li.classList.add(CSSClass);
-
-  const deleteBtn = allowDelete ? `<button class="delete-btn" onClick="removeTransaction(${id})">x</button>` : "";
-
-  let dateStr = "";
-  if (date) {
-    const d = new Date(date);
-    if (!isNaN(d.getTime())) {
-      dateStr = `<small style="color: #999; font-size: 0.85em; display: block; margin-top: 4px;">${d.toLocaleDateString("pt-BR")}</small>`;
-    }
-  }
-
-  li.innerHTML = `
-	<div style="display: flex; flex-direction: column;">
-		<span>${name}</span>
-		${dateStr}
-	</div>
-	<span>${operation} R$ ${amountWithoutOperation}</span>
-	${deleteBtn}
-	`;
-
-  container.prepend(li);
-};
-
-const formatCurrencyBR = (num) => Number(num).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-const getExpense = (transactionsAmount) => formatCurrencyBR(Math.abs(transactionsAmount.filter((value) => value < 0).reduce((acc, value) => acc + value, 0)));
-
-const getTotal = (transactionsAmount) => formatCurrencyBR(transactionsAmount.reduce((acc, transaction) => acc + transaction, 0));
-
-const getIncome = (transactionsAmount) => formatCurrencyBR(transactionsAmount.filter((value) => value > 0).reduce((acc, value) => acc + value, 0));
-
-const updateBalanceValue = (transactionsList) => {
-  const transactionsAmount = transactionsList.map(({ amount }) => amount);
-  const total = getTotal(transactionsAmount);
-  const income = getIncome(transactionsAmount);
-  const expense = getExpense(transactionsAmount);
-
-  balancelDisplay.textContent = `R$ ${total}`;
-  icomeDisplay.textContent = `R$ ${income}`;
-  expenseDisplay.textContent = `R$ ${expense}`;
-};
-
-const init = () => {
-  transactionsUl.innerHTML = "";
-  const currentYearMonth = new Date().toISOString().slice(0, 7);
-
-  const currentMonthTransactions = transactions.filter((t) => t.date.startsWith(currentYearMonth));
-
-  currentMonthTransactions.forEach((t) => addTransactionIntoDOM(t, transactionsUl, true));
-  updateBalanceValue(currentMonthTransactions);
-};
-
-init();
-
-const updateLocalStorage = () => {
-  localStorage.setItem("transactions", JSON.stringify(transactions));
-};
-
-const generateId = () => Math.round(Math.random() * 1000);
-
-const addToTransactionArray = (transactionName, transactionAmount, transactionDate) => {
-  transactions.push({
-    id: generateId(),
-    name: transactionName,
-    amount: Number(transactionAmount),
-    date: transactionDate || new Date().toISOString(),
-  });
-};
-
-const handleFormSubmit = (event) => {
-  event.preventDefault();
-
-  const transactionName = inputTransactionName.value.trim();
-  const transactionAmountStr = inputTransactionAmount.value.trim();
-  const transactionDateStr = inputTransactionDate ? inputTransactionDate.value.trim() : "";
-
-  const cleanAmountStr = transactionAmountStr.replace(/\D/g, "");
-  const parsedAmount = (transactionType === "minus" ? -1 : 1) * (Number(cleanAmountStr) / 100);
-
-  const isSomeInputEmpty = transactionAmountStr === "" || transactionName === "";
-
-  if (isSomeInputEmpty || cleanAmountStr === "") {
-    showError("Preencha tanto o nome quanto o valor da transação");
-    return;
-  }
-
-  let transactionDate = new Date().toISOString();
-  if (transactionDateStr) {
-    const [year, month, day] = transactionDateStr.split("-");
-    const d = new Date(year, month - 1, day);
-    if (!isNaN(d.getTime())) {
-      transactionDate = d.toISOString();
-    } else {
-      showError("Data inválida.");
-      return;
-    }
-  }
-
-  addToTransactionArray(transactionName, parsedAmount, transactionDate);
-  init();
-  updateLocalStorage();
-  form.reset();
-  
-  // Restore defaults after reset
-  inputTransactionDate.value = today;
-  setType("plus");
-  inputTransactionName.focus();
-};
-
-inputTransactionAmount.addEventListener("input", (e) => {
-  let value = e.target.value;
-  value = value.replace(/\D/g, "");
-
-  if (value === "") {
-    e.target.value = "";
-    return;
-  }
-
-  let numericValue = Number(value) / 100;
-  e.target.value = numericValue.toLocaleString("pt-BR", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-});
-
-form.addEventListener("submit", handleFormSubmit);
-
-// --- History Modal Logic ---
-const historyModal = document.getElementById("history-modal");
-const closeModal = document.querySelector(".close-modal");
-const btnHistory = document.getElementById("btn-history");
-const historyMonthInput = document.getElementById("history-month");
-const modalTransactionsUl = document.getElementById("modal-transactions");
-const modalTitle = document.getElementById("modal-title");
-
-btnHistory.addEventListener("click", () => {
-  const selectedMonth = historyMonthInput.value;
-  if (!selectedMonth) {
-    showError("Por favor, selecione um mês no filtro.");
-    return;
-  }
-
-  const monthNames = {
-    "01": "Janeiro",
-    "02": "Fevereiro",
-    "03": "Março",
-    "04": "Abril",
-    "05": "Maio",
-    "06": "Junho",
-    "07": "Julho",
-    "08": "Agosto",
-    "09": "Setembro",
-    10: "Outubro",
-    11: "Novembro",
-    12: "Dezembro",
-  };
-
-  modalTitle.textContent = `Relatório de ${monthNames[selectedMonth]}`;
-
-  modalTransactionsUl.innerHTML = "";
-
-  // Filtra as transações apenas pelo mês (ignora o ano)
-  const pastTransactions = transactions.filter((t) => {
-    if (!t.date) return false;
-    const transactionMonth = t.date.split("-")[1];
-    return transactionMonth === selectedMonth;
-  });
-
-  if (pastTransactions.length === 0) {
-    modalTransactionsUl.innerHTML = "<p>Nenhuma transação encontrada neste período.</p>";
-  } else {
-    pastTransactions.forEach((t) => addTransactionIntoDOM(t, modalTransactionsUl, false));
-  }
-
-  historyModal.classList.add("active");
-});
-
-closeModal.addEventListener("click", () => {
-  historyModal.classList.remove("active");
-});
-
-window.addEventListener("click", (e) => {
-  if (e.target === historyModal) {
-    historyModal.classList.remove("active");
-  }
-});
-
-// --- Theme Toggle Logic ---
-const themeToggleBtn = document.getElementById("theme-toggle");
-const currentTheme = localStorage.getItem("theme");
-
-if (currentTheme === "dark") {
-  document.body.classList.add("dark-mode");
-  themeToggleBtn.textContent = "☀️";
+const localTransactions = readLocalTransactions();
+if (localTransactions.length) {
+  localDataNote.textContent = `Encontramos ${localTransactions.length} lançamento(s) salvos neste navegador. Depois de entrar, você poderá importá-los para a sua conta.`;
 }
 
-themeToggleBtn.addEventListener("click", () => {
-  document.body.classList.toggle("dark-mode");
-  let theme = "light";
-  if (document.body.classList.contains("dark-mode")) {
-    theme = "dark";
-    themeToggleBtn.textContent = "☀️";
-  } else {
-    themeToggleBtn.textContent = "🌙";
+const migrationKey = () => `expense-control:local-imported:${currentUser?.id || "anonymous"}`;
+
+const updateMigrationBanner = () => {
+  const shouldShow =
+    currentUser && localTransactions.length > 0 && localStorage.getItem(migrationKey()) !== "true";
+  migrationBanner.hidden = !shouldShow;
+  if (shouldShow) {
+    migrationText.textContent = `Há ${localTransactions.length} lançamento(s) antigos neste navegador. Importe para sincronizar sem apagar o backup local.`;
   }
-  localStorage.setItem("theme", theme);
+};
+
+const friendlyError = (error) => {
+  const message = error?.message || "Algo deu errado. Tente novamente.";
+  if (/relation .*transactions.* does not exist|Could not find the table/i.test(message)) {
+    return "A tabela ainda não foi criada no Supabase. Rode o arquivo supabase/schema.sql no SQL Editor e tente de novo.";
+  }
+  if (/Invalid login credentials/i.test(message)) return "E-mail ou senha incorretos.";
+  if (/Email not confirmed/i.test(message)) {
+    return "Confirme seu e-mail pelo link enviado pelo Supabase e depois entre novamente.";
+  }
+  if (/User already registered/i.test(message)) return "Esse e-mail já tem conta. Use a opção Entrar.";
+  return message;
+};
+
+const setAuthMode = (mode) => {
+  authMode = mode;
+  authSubmit.textContent = mode === "sign-in" ? "Entrar" : "Criar conta";
+  authToggle.textContent =
+    mode === "sign-in" ? "Ainda não tenho conta" : "Já tenho conta, quero entrar";
+  authPassword.autocomplete = mode === "sign-in" ? "current-password" : "new-password";
+};
+
+authToggle.addEventListener("click", () => {
+  setAuthMode(authMode === "sign-in" ? "sign-up" : "sign-in");
 });
+
+authForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!supabaseClient) {
+    showMessage(authError, "A configuração do Supabase não foi carregada.");
+    return;
+  }
+
+  authSubmit.disabled = true;
+  try {
+    const credentials = {
+      email: authEmail.value.trim(),
+      password: authPassword.value,
+    };
+    const result =
+      authMode === "sign-in"
+        ? await supabaseClient.auth.signInWithPassword(credentials)
+        : await supabaseClient.auth.signUp({
+            ...credentials,
+            options: { emailRedirectTo: window.location.origin + window.location.pathname },
+          });
+
+    if (result.error) throw result.error;
+
+    if (authMode === "sign-up" && !result.data.session) {
+      showMessage(
+        authError,
+        "Conta criada. Se o Supabase pedir confirmação, abra o link enviado para o seu e-mail e depois entre aqui.",
+      );
+      setAuthMode("sign-in");
+    }
+  } catch (error) {
+    showMessage(authError, friendlyError(error));
+  } finally {
+    authSubmit.disabled = false;
+  }
+});
+
+$("#sign-out").addEventListener("click", async () => {
+  await supabaseClient?.auth.signOut();
+});
+
+const loadTransactions = async () => {
+  if (!currentUser) return;
+  setSyncStatus("Sincronizando com o Supabase…");
+
+  const { data, error } = await supabaseClient
+    .from("transactions")
+    .select("*")
+    .order("transaction_date", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    setSyncStatus(friendlyError(error));
+    transactions = [];
+  } else {
+    transactions = data || [];
+    setSyncStatus(`Sincronizado • ${transactions.length} lançamento(s) na sua conta`);
+  }
+  render();
+};
+
+const renderSession = async (user) => {
+  currentUser = user;
+  authSection.hidden = Boolean(user);
+  appSection.hidden = !user;
+
+  if (!user) {
+    transactions = [];
+    return;
+  }
+
+  userEmail.textContent = user.email || "Conta conectada";
+  updateMigrationBanner();
+  await loadTransactions();
+};
+
+const initAuth = async () => {
+  inputDate.value = todayISO();
+  inputMonth.value = todayISO().slice(0, 7);
+  setType("expense");
+  setAuthMode("sign-in");
+
+  if (!supabaseClient) {
+    authSection.hidden = false;
+    showMessage(authError, "Não foi possível carregar a biblioteca do Supabase. Verifique sua conexão.");
+    return;
+  }
+
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error) showMessage(authError, friendlyError(error));
+  await renderSession(data.session?.user || null);
+
+  supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+    const nextUser = session?.user || null;
+    if (nextUser?.id !== currentUser?.id) {
+      await renderSession(nextUser);
+    }
+  });
+};
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!currentUser) return;
+
+  const name = inputName.value.trim();
+  const amountCents = parseAmountCents(inputAmount.value);
+  const installmentCurrent = inputInstallmentCurrent.value
+    ? Number(inputInstallmentCurrent.value)
+    : null;
+  const installmentTotal = inputInstallmentTotal.value ? Number(inputInstallmentTotal.value) : null;
+
+  if (!name || !amountCents) {
+    showMessage(errorMessage, "Preencha o nome e o valor da transação.");
+    return;
+  }
+  if (
+    (installmentCurrent && !installmentTotal) ||
+    (!installmentCurrent && installmentTotal) ||
+    (installmentCurrent && installmentTotal && installmentCurrent > installmentTotal)
+  ) {
+    showMessage(errorMessage, "Confira as parcelas: informe a parcela atual e o total, com atual menor ou igual ao total.");
+    return;
+  }
+
+  const submitButton = $("#submit-transaction");
+  submitButton.disabled = true;
+  try {
+    const { error } = await supabaseClient.from("transactions").insert({
+      user_id: currentUser.id,
+      name,
+      amount_cents: transactionType === "expense" ? -amountCents : amountCents,
+      type: transactionType,
+      category: inputCategory.value,
+      payment_method: inputPaymentMethod.value,
+      installments_current: installmentCurrent,
+      installments_total: installmentTotal,
+      transaction_date: inputDate.value || todayISO(),
+      source: "manual",
+    });
+    if (error) throw error;
+
+    form.reset();
+    inputDate.value = todayISO();
+    inputPaymentMethod.value = "Cartão Nubank";
+    setType("expense");
+    inputName.focus();
+    await loadTransactions();
+  } catch (error) {
+    showMessage(errorMessage, friendlyError(error));
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+
+const removeTransaction = async (id) => {
+  if (!window.confirm("Excluir este lançamento?")) return;
+  const { error } = await supabaseClient.from("transactions").delete().eq("id", id);
+  if (error) {
+    showMessage(errorMessage, friendlyError(error));
+    return;
+  }
+  await loadTransactions();
+};
+
+transactionsUl.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-delete-id]");
+  if (button) removeTransaction(button.dataset.deleteId);
+});
+
+inputMonth.addEventListener("change", render);
+
+function monthTransactions() {
+  const month = inputMonth.value || todayISO().slice(0, 7);
+  return transactions.filter((item) => item.transaction_date?.startsWith(month));
+}
+
+function sumBy(items, keyFn, valueFn) {
+  const totals = new Map();
+  items.forEach((item) => {
+    const key = keyFn(item);
+    totals.set(key, (totals.get(key) || 0) + valueFn(item));
+  });
+  return [...totals.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+function renderInsights(items) {
+  const expenses = items.filter((item) => item.amount_cents < 0);
+  const totalExpenses = expenses.reduce((sum, item) => sum + Math.abs(item.amount_cents), 0);
+  const byCategory = sumBy(expenses, (item) => item.category || "Outros", (item) => Math.abs(item.amount_cents));
+  const byMerchant = sumBy(expenses, (item) => item.name, (item) => Math.abs(item.amount_cents)).slice(0, 5);
+  const small = expenses.filter((item) => Math.abs(item.amount_cents) <= 4000);
+  const smallTotal = small.reduce((sum, item) => sum + Math.abs(item.amount_cents), 0);
+  const installments = expenses.filter((item) => item.installments_total > 1);
+  const installmentsTotal = installments.reduce((sum, item) => sum + Math.abs(item.amount_cents), 0);
+  const remainingInstallments = installments.reduce((sum, item) => {
+    const remaining = Math.max(0, item.installments_total - (item.installments_current || item.installments_total));
+    return sum + remaining * Math.abs(item.amount_cents);
+  }, 0);
+
+  if (!expenses.length) {
+    insights.innerHTML = "<p class=\"muted\">Nenhuma despesa neste mês ainda.</p>";
+    return;
+  }
+
+  const categoryRows = byCategory
+    .map(([category, total]) => {
+      const percent = totalExpenses ? Math.round((total / totalExpenses) * 100) : 0;
+      return `
+        <div class="insight-row">
+          <span>${escapeHtml(category)}</span>
+          <strong>${formatBRL(total)} <small>(${percent}%)</small></strong>
+        </div>
+        <div class="bar"><span style="width: ${percent}%"></span></div>`;
+    })
+    .join("");
+
+  const merchantRows = byMerchant
+    .map(
+      ([name, total]) => `
+        <div class="insight-row">
+          <span>${escapeHtml(name)}</span>
+          <strong>${formatBRL(total)}</strong>
+        </div>`,
+    )
+    .join("");
+
+  insights.innerHTML = `
+    <h3>Onde está o gargalo</h3>
+    ${categoryRows}
+    <h4 class="insight-subtitle">Maiores estabelecimentos</h4>
+    ${merchantRows}
+    <div class="insight-cards">
+      <div>
+        <span>Compras até R$ 40</span>
+        <strong>${small.length} • ${formatBRL(smallTotal)}</strong>
+      </div>
+      <div>
+        <span>Parcelas no mês</span>
+        <strong>${formatBRL(installmentsTotal)}</strong>
+      </div>
+      <div>
+        <span>Parcelas restantes estimadas</span>
+        <strong>${formatBRL(remainingInstallments)}</strong>
+      </div>
+    </div>`;
+}
+
+function render() {
+  const items = monthTransactions();
+  const income = items
+    .filter((item) => item.amount_cents > 0)
+    .reduce((sum, item) => sum + item.amount_cents, 0);
+  const expenses = items
+    .filter((item) => item.amount_cents < 0)
+    .reduce((sum, item) => sum + Math.abs(item.amount_cents), 0);
+
+  balanceDisplay.textContent = formatBRL(income - expenses);
+  incomeDisplay.textContent = formatBRL(income);
+  expenseDisplay.textContent = formatBRL(expenses);
+  renderInsights(items);
+
+  transactionsUl.innerHTML = items.length
+    ? items
+        .map((item) => {
+          const isExpense = item.amount_cents < 0;
+          const date = new Date(`${item.transaction_date}T12:00:00`).toLocaleDateString("pt-BR");
+          const installment =
+            item.installments_total > 1
+              ? ` • Parcela ${item.installments_current || "?"}/${item.installments_total}`
+              : "";
+          return `
+            <li class="${isExpense ? "minus" : "plus"}">
+              <div>
+                <span>${escapeHtml(item.name)}</span>
+                <small>${escapeHtml(item.category || "Outros")} • ${escapeHtml(item.payment_method || "Sem forma de pagamento")}${installment}<br>${date}</small>
+              </div>
+              <span>${isExpense ? "-" : "+"} ${formatBRL(Math.abs(item.amount_cents))}</span>
+              <button class="delete-btn" type="button" data-delete-id="${item.id}" title="Excluir">×</button>
+            </li>`;
+        })
+        .join("")
+    : "<li>Nenhuma transação neste mês.</li>";
+}
+
+const localToRemote = (item, index) => {
+  const amountCents = Math.round(Math.abs(item.amount) * 100);
+  const date = item.date ? new Date(item.date) : new Date();
+  const transactionDate = Number.isNaN(date.getTime()) ? todayISO() : date.toISOString().slice(0, 10);
+  return {
+    user_id: currentUser.id,
+    name: String(item.name).slice(0, 80),
+    amount_cents: item.amount < 0 ? -amountCents : amountCents,
+    type: item.amount < 0 ? "expense" : "income",
+    category: item.category || "Outros",
+    payment_method: item.payment_method || null,
+    installments_current: item.installments_current || null,
+    installments_total: item.installments_total || null,
+    transaction_date: transactionDate,
+    source: "local-storage-import",
+    external_id: `local-${item.id ?? index}-${transactionDate}-${amountCents}-${String(item.name).toLowerCase()}`,
+  };
+};
+
+importLocalButton.addEventListener("click", async () => {
+  if (!currentUser || !localTransactions.length) return;
+  importLocalButton.disabled = true;
+  try {
+    const rows = localTransactions.map(localToRemote);
+    const { error } = await supabaseClient
+      .from("transactions")
+      .upsert(rows, { onConflict: "user_id,source,external_id", ignoreDuplicates: true });
+    if (error) throw error;
+    localStorage.setItem(migrationKey(), "true");
+    updateMigrationBanner();
+    await loadTransactions();
+  } catch (error) {
+    showMessage(errorMessage, friendlyError(error));
+  } finally {
+    importLocalButton.disabled = false;
+  }
+});
+
+const download = (filename, content, type) => {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+};
+
+$("#export-json").addEventListener("click", () => {
+  download("expense-control.json", JSON.stringify(transactions, null, 2), "application/json");
+});
+
+$("#export-csv").addEventListener("click", () => {
+  const escapeCsv = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+  const rows = [
+    ["data", "nome", "valor", "categoria", "forma_pagamento", "parcela_atual", "total_parcelas"],
+    ...transactions.map((item) => [
+      item.transaction_date,
+      item.name,
+      (item.amount_cents / 100).toFixed(2).replace(".", ","),
+      item.category || "Outros",
+      item.payment_method || "",
+      item.installments_current || "",
+      item.installments_total || "",
+    ]),
+  ];
+  download(
+    "expense-control.csv",
+    rows.map((row) => row.map(escapeCsv).join(";")).join("\n"),
+    "text/csv;charset=utf-8",
+  );
+});
+
+const parseImportedAmount = (value) => {
+  if (typeof value === "number") return Math.round(value * 100);
+  const normalized = String(value || "")
+    .replace(/[R$\s]/g, "")
+    .replace(/\.(?=\d{3}(?:\D|$))/g, "")
+    .replace(",", ".");
+  const number = Number(normalized);
+  return Number.isFinite(number) ? Math.round(number * 100) : 0;
+};
+
+const normalizeImported = (item, index) => {
+  const amountCents = item.amount_cents ?? parseImportedAmount(item.amount ?? item.valor);
+  const rawDate = item.transaction_date || item.date || item.data || todayISO();
+  const parsedDate = /^\d{2}\/\d{2}\/\d{4}$/.test(rawDate)
+    ? rawDate.split("/").reverse().join("-")
+    : String(rawDate).slice(0, 10);
+  return {
+    user_id: currentUser.id,
+    name: String(item.name || item.nome || "Transação importada").slice(0, 80),
+    amount_cents: amountCents,
+    type: amountCents < 0 ? "expense" : "income",
+    category: item.category || item.categoria || "Outros",
+    payment_method: item.payment_method || item.forma_pagamento || null,
+    installments_current: item.installments_current || item.parcela_atual || null,
+    installments_total: item.installments_total || item.total_parcelas || null,
+    transaction_date: parsedDate,
+    source: "file-import",
+    external_id: `file-${parsedDate}-${amountCents}-${String(item.name || item.nome || index).toLowerCase()}`,
+  };
+};
+
+$("#import-file").addEventListener("change", async (event) => {
+  const [file] = event.target.files;
+  if (!file || !currentUser) return;
+
+  try {
+    const text = await file.text();
+    let rows;
+    if (file.name.toLowerCase().endsWith(".json")) {
+      const parsed = JSON.parse(text);
+      rows = (Array.isArray(parsed) ? parsed : parsed.transactions || []).map(normalizeImported);
+    } else {
+      const [headerLine, ...lines] = text.trim().split(/\r?\n/);
+      const delimiter = headerLine.includes(";") ? ";" : ",";
+      const headers = headerLine.split(delimiter).map((header) => header.trim().replace(/^"|"$/g, "").toLowerCase());
+      rows = lines
+        .filter(Boolean)
+        .map((line, index) => {
+          const values = line.split(delimiter).map((value) => value.trim().replace(/^"|"$/g, ""));
+          return normalizeImported(Object.fromEntries(headers.map((header, i) => [header, values[i]])), index);
+        });
+    }
+
+    rows = rows.filter((row) => row.amount_cents !== 0);
+    if (!rows.length) throw new Error("Nenhuma transação válida foi encontrada no arquivo.");
+
+    const { error } = await supabaseClient
+      .from("transactions")
+      .upsert(rows, { onConflict: "user_id,source,external_id", ignoreDuplicates: true });
+    if (error) throw error;
+    await loadTransactions();
+  } catch (error) {
+    showMessage(errorMessage, friendlyError(error));
+  } finally {
+    event.target.value = "";
+  }
+});
+
+const themeToggle = $("#theme-toggle");
+if (localStorage.getItem("theme") === "dark") {
+  document.body.classList.add("dark-mode");
+  themeToggle.textContent = "☀️";
+}
+themeToggle.addEventListener("click", () => {
+  const dark = document.body.classList.toggle("dark-mode");
+  themeToggle.textContent = dark ? "☀️" : "🌙";
+  localStorage.setItem("theme", dark ? "dark" : "light");
+});
+
+initAuth();

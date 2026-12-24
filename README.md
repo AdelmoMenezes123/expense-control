@@ -40,3 +40,15 @@ Por se tratar de um projeto de páginas estáticas e JavaScript puro, não é ne
    - **(Recomendado)** Utilizar uma extensão como o *Live Server* do VSCode ou um servidor local estático simples (ex: `npx http-server` ou `python -m http.server`) para que os recursos do PWA (Service Workers) funcionem perfeitamente.
 
 3. O sistema já estará pronto para uso. Adicione suas receitas, despesas e acompanhe o seu saldo!
+
+## Supabase (login e sincronização)
+
+1. Crie um projeto no Supabase.
+2. No **SQL Editor**, execute todo o conteúdo de `supabase/schema.sql`.
+3. Em **Authentication > URL Configuration**, configure:
+   - **Site URL:** `https://expense-control-nu.vercel.app`
+   - **Redirect URL:** `https://expense-control-nu.vercel.app/**`
+4. A URL do projeto e a **publishable key** ficam em `config.js`. Essa chave é pública; a proteção dos dados vem das políticas de Row Level Security criadas pelo SQL.
+5. Nunca coloque a **secret key** (`sb_secret_...`), a antiga `service_role` ou a senha do banco no código do site.
+
+Depois do login, o site oferece importar os lançamentos antigos guardados no `localStorage` do navegador, sem apagar esse backup local.

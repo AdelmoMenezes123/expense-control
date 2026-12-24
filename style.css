@@ -399,3 +399,33 @@ body.dark-mode .transactions li {
     width: 800px;
   }
 }
+
+/* Supabase, categorias e painel do gargalo */
+[hidden] { display: none !important; }
+.auth-card { width: min(420px, calc(100vw - 32px)); margin: 30px auto; background: #fff; box-shadow: var(--box-shadow); padding: 24px; }
+.auth-card h3 { margin-top: 0; }
+.muted { color: #777; font-size: 14px; }
+.btn-secondary { background: #2e75cc; }
+.btn-small { border: 1px solid #dedede; background: #fff; border-radius: 4px; padding: 6px 10px; cursor: pointer; }
+.session-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
+.migration-banner { background: #fff8e1; border: 1px solid #f1c40f; padding: 14px; margin: 16px 0; }
+.migration-banner .btn { margin-bottom: 0; }
+input[type="email"], input[type="password"], input[type="month"], select { border: 1px solid #dedede; border-radius: 2px; display: block; font-size: 16px; padding: 10px; width: 100%; margin-bottom: 0.5rem; background: #fff; }
+.grow { flex: 1; }
+.actions-row { display: flex; gap: 10px; }
+.actions-row .btn { margin-bottom: 10px; }
+.file-label { text-align: center; margin-top: 0; }
+.insights { background: #fff; box-shadow: var(--box-shadow); padding: 18px; margin: 20px 0; }
+.insights h3 { margin-top: 0; }
+.insight-row { display: flex; justify-content: space-between; gap: 16px; margin-top: 12px; }
+.insight-row small { color: #777; }
+.bar { height: 8px; background: #eee; border-radius: 99px; overflow: hidden; margin-top: 5px; }
+.bar span { display: block; height: 100%; background: #c0392b; border-radius: 99px; }
+.insight-subtitle { margin-top: 24px; }
+.insight-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 20px; }
+.insight-cards div { background: #f7f7f7; padding: 12px; }
+.insight-cards span, .transactions li small { display: block; color: #777; font-size: 13px; margin-top: 4px; }
+.insight-cards strong { display: block; margin-top: 6px; }
+body.dark-mode .auth-card, body.dark-mode .insights, body.dark-mode input[type="email"], body.dark-mode input[type="password"], body.dark-mode input[type="month"], body.dark-mode .btn-small { background-color: #1e1e1e; color: #e0e0e0; border-color: #333; }
+body.dark-mode .insight-cards div { background: #2a2a2a; }
+body.dark-mode .migration-banner { background: #332b00; color: #fff3b0; }

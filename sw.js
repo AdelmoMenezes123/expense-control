@@ -1,51 +1,35 @@
-const cacheName = 'expande-control'
+const cacheName = "expense-control-v2";
+const appShell = ["./", "./index.html", "./manifest.webmanifest", "./config.js", "./script.js", "./style.css", "./favicon.png"];
 
-self.addEventListener('install', function(event){
-    event.waitUntil(
-        caches.open(cacheName).then(function (cache){
-            cache.addAll([
-                './',
-                './index.html',
-                './manifest.webmanifest',
-								'./script.js',
-								'/.style.css',
-								'/.favicon.png'
-            ])
-        })
-    )
-    return self.skipWaiting()
-})
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(appShell)));
+  self.skipWaiting();
+});
 
-self.addEventListener('activate', e =>{
-    self.clients.claim()
-})
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((key) => key !== cacheName).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
+  );
+});
 
-self.addEventListener('fetch', async e =>{
-    const req = e.request
-    const url = new URL(req.url)
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
 
-    if(url.origin === location.origin){
-        e.respondWith(cacheFirst(req))
-    } else{
-        e.respondWith(networkAndCache(req))
-    }
-})
+  // Nunca cacheie chamadas ao Supabase ou outros serviços externos.
+  if (url.origin !== self.location.origin || event.request.method !== "GET") return;
 
-async function cacheFirst(req){
-    const cache = await caches.open(cacheName)
-    const cached = await cache.match(req)
-
-    return cached || fetch(req)
-}
-
-async function networkAndCache(req){
-    const cache = await caches.open(cacheName);
-    try{
-        const refresh = await fetch(req)
-        await cache.put(req, fresh.clone())
-        return refresh
-    } catch(e){
-        const cached = await cache.match(req);
-        return cached
-    }
-}
+  // Rede primeiro para o usuário receber a versão nova depois do deploy;
+  // o cache serve apenas como reserva offline.
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        const copy = response.clone();
+        caches.open(cacheName).then((cache) => cache.put(event.request, copy));
+        return response;
+      })
+      .catch(() => caches.match(event.request)),
+  );
+});
