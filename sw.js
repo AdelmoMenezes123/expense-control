@@ -1,4 +1,4 @@
-const cacheName = "expense-control-v3";
+const cacheName = "expense-control-v4";
 const appShell = ["./", "./index.html", "./manifest.webmanifest", "./config.js", "./script.js", "./style.css", "./favicon.png", "./index.js", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {

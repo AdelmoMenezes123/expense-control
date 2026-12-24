@@ -185,7 +185,7 @@ authToggle.addEventListener("click", () => {
 authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!supabaseClient) {
-    showMessage(authError, "A configuração do Supabase não foi carregada.");
+    showMessage(authError, "Não foi possível conectar ao Supabase. Recarregue a página e tente de novo.");
     return;
   }
 
@@ -267,7 +267,7 @@ const initAuth = async () => {
 
   if (!supabaseClient) {
     authSection.hidden = false;
-    showMessage(authError, "Não foi possível carregar a biblioteca do Supabase. Verifique sua conexão.");
+    showMessage(authError, "Não foi possível conectar ao Supabase. Verifique sua internet e recarregue a página.");
     return;
   }
 

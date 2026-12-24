@@ -1,15 +1,26 @@
-window.addEventListener('load', ()=>{
-    registerSW()
-})
+window.addEventListener('load', () => {
+  registerSW();
+});
 
-async function registerSW(){
-    if('serviceWorker' in navigator){
-        try{
-            await navigator.serviceWorker.register('./sw.js')
-        } catch(e){
-            console.log(`SW registration failed`);
-        }
-    }
+async function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    // Quando um service worker novo assume esta página (por exemplo, substituindo
+    // a versão antiga que servia tudo do cache), recarrega uma vez para usar os
+    // arquivos novos.
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloaded) return;
+      reloaded = true;
+      window.location.reload();
+    });
+
+    const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+    registration.update();
+  } catch (e) {
+    console.log('SW registration failed', e);
+  }
 }
 
 // Instalação como aplicativo (tela inicial do celular / área de trabalho do computador)
